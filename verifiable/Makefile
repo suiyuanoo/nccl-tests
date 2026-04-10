@@ -1,15 +1,14 @@
-#
-# Copyright (c) 2015-2025, NVIDIA CORPORATION. All rights reserved.
-#
-# See LICENSE.txt for license information
-#
 include ../src/common.mk
+
+NVCC := clang++
 
 .PHONY: all clean
 
 BUILDDIR := $(abspath ../build)
 NCCLDIR := $(BUILDDIR)
-NVCUFLAGS += -I$(NCCLDIR)/include/ -I../include
+
+NVCUFLAGS := -I$(NCCLDIR)/include/ -I../include -x ivcore
+
 DST_DIR := $(BUILDDIR)/verifiable
 
 all: $(DST_DIR)/self_test

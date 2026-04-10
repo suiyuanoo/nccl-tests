@@ -112,5 +112,5 @@ struct testEngine reduceEngine = {
   .getBuffSize = ReduceGetBuffSize,
   .runTest = ReduceRunTest
 };
+struct testEngine ncclTestEngine = reduceEngine;
 
-#pragma weak ncclTestEngine=reduceEngine

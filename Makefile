@@ -1,11 +1,7 @@
-#
-# Copyright (c) 2017, NVIDIA CORPORATION. All rights reserved.
-#
-# See LICENCE.txt for license information
-#
-
 BUILDDIR ?= build
 override BUILDDIR := $(abspath $(BUILDDIR))
+
+export NVCC := clang++
 
 .PHONY: all clean
 
@@ -13,7 +9,7 @@ default: src.build
 
 TARGETS=src
 
-all:   ${TARGETS:%=%.build}
+all:    ${TARGETS:%=%.build}
 clean: ${TARGETS:%=%.clean}
 
 %.build:

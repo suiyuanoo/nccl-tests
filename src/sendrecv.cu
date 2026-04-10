@@ -116,5 +116,5 @@ struct testEngine sendRecvEngine = {
   .getBuffSize = SendRecvGetBuffSize,
   .runTest = SendRecvRunTest
 };
+struct testEngine ncclTestEngine = sendRecvEngine;
 
-#pragma weak ncclTestEngine=sendRecvEngine

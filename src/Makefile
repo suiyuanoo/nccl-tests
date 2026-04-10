@@ -1,80 +1,60 @@
-#
-# Copyright (c) 2015-2025, NVIDIA CORPORATION. All rights reserved.
-#
-# See LICENSE.txt for license information
-#
+# /home/test/nccl-tests/src/Makefile
+
 include common.mk
 
-# Set to 1 to enable MPI support (multi-process/multi-node)
-MPI ?= 0
-# e.g. Set to _mpi when using MPI=1
-NAME_SUFFIX ?=
-# Set to 1 to create and use libverifiable.so to reduce binary size
-DSO ?= 0
+# 1. Compiler configuration
+NVCC := clang++
+CXX  := g++
 
-.PHONY: build clean
-
-BUILDDIR ?= ../build
+# 2. Path and Base Flags
+NVCUFLAGS := -I. -I$(BUILDDIR)/include
 ifneq ($(NCCL_HOME), "")
-NVCUFLAGS += -I$(NCCL_HOME)/include/
-NVLDFLAGS += -L$(NCCL_HOME)/lib
+    NVCUFLAGS += -I$(NCCL_HOME)/include
 endif
 
+# 3. Compilation specific flags
+COMPILE_FLAGS := $(NVCUFLAGS) -Wno-vla-cxx-extension -fpermissive -x ivcore
+
+# 4. MPI Support
 ifeq ($(MPI), 1)
-NVCUFLAGS += -DMPI_SUPPORT -I$(MPI_HOME)/include
-NVLDFLAGS += -L$(MPI_HOME)/lib -L$(MPI_HOME)/lib64 -lmpi
+    NVCUFLAGS += -DMPI_SUPPORT -I$(MPI_HOME)/include
+    NVLDFLAGS += -L$(MPI_HOME)/lib -L$(MPI_HOME)/lib64 -lmpi
 endif
-ifeq ($(MPI_IBM),1)
-NVCUFLAGS += -DMPI_SUPPORT
-NVLDFLAGS += -lmpi_ibm
-endif
-LIBRARIES += nccl
+
+# 5. Linker Flags (Libraries & Paths)
+NVLDFLAGS += -L/usr/local/corex-4.4.0/lib64 -L/usr/lib/x86_64-linux-gnu
+LIBRARIES += nccl cudart pthread rt
 NVLDFLAGS += $(LIBRARIES:%=-l%)
 
+# --- Build Target Logic ---
+BUILDDIR ?= ../build
+NAME_SUFFIX ?=
 DST_DIR := $(BUILDDIR)
+
 SRC_FILES := $(wildcard *.cu)
-OBJ_FILES := $(SRC_FILES:%.cu=${DST_DIR}/%.o)
 BIN_FILES_LIST := all_reduce all_gather broadcast reduce_scatter reduce alltoall scatter gather sendrecv hypercube
 BIN_FILES := $(BIN_FILES_LIST:%=${DST_DIR}/%_perf${NAME_SUFFIX})
+
+.PHONY: build clean
 
 build: ${BIN_FILES}
 
 clean:
 	rm -rf ${DST_DIR}
 
-TEST_VERIFIABLE_SRCDIR := ../verifiable
-TEST_VERIFIABLE_BUILDDIR := $(BUILDDIR)/verifiable
-include ../verifiable/verifiable.mk
-
 .PRECIOUS: ${DST_DIR}/%.o
 
-${DST_DIR}/%.o: %.cu common.h util.h $(TEST_VERIFIABLE_HDRS)
+${DST_DIR}/%.o: %.cu common.h util.h
 	@printf "Compiling  %-35s > %s\n" $< $@
 	@mkdir -p ${DST_DIR}
-	$(NVCC) -o $@ $(NVCUFLAGS) -c $<
-
-${DST_DIR}/%$(NAME_SUFFIX).o: %.cu common.h util.h $(TEST_VERIFIABLE_HDRS)
-	@printf "Compiling  %-35s > %s\n" $< $@
-	@mkdir -p ${DST_DIR}
-	$(NVCC) -o $@ $(NVCUFLAGS) -c $<
+	$(NVCC) -o $@ $(COMPILE_FLAGS) -c $<
 
 ${DST_DIR}/timer.o: timer.cc timer.h
 	@printf "Compiling  %-35s > %s\n" $< $@
 	@mkdir -p ${DST_DIR}
 	$(CXX) $(CXXFLAGS) -o $@ -c $<
 
-ifeq ($(DSO), 1)
-${DST_DIR}/%_perf$(NAME_SUFFIX): ${DST_DIR}/%.o ${DST_DIR}/common$(NAME_SUFFIX).o ${DST_DIR}/util$(NAME_SUFFIX).o ${DST_DIR}/timer.o $(TEST_VERIFIABLE_LIBS)
-	@printf "Linking  %-35s > %s\n" $< $@
+${DST_DIR}/%_perf$(NAME_SUFFIX): ${DST_DIR}/%.o ${DST_DIR}/common$(NAME_SUFFIX).o ${DST_DIR}/util$(NAME_SUFFIX).o ${DST_DIR}/timer.o
+	@printf "Linking    %-35s > %s\n" $< $@
 	@mkdir -p ${DST_DIR}
-	$(NVCC) -o $@ $(NVCUFLAGS) $^ -L$(TEST_VERIFIABLE_BUILDDIR) -lverifiable ${NVLDFLAGS} -Xlinker "--enable-new-dtags" -Xlinker "-rpath,\$$ORIGIN:\$$ORIGIN/verifiable"
-else
-${DST_DIR}/%_perf$(NAME_SUFFIX):${DST_DIR}/%.o ${DST_DIR}/common$(NAME_SUFFIX).o ${DST_DIR}/util$(NAME_SUFFIX).o ${DST_DIR}/timer.o $(TEST_VERIFIABLE_OBJS)
-	@printf "Linking  %-35s > %s\n" $< $@
-	@mkdir -p ${DST_DIR}
-	$(NVCC) -o $@ $(NVCUFLAGS) $^ ${NVLDFLAGS}
-endif
-
-clean_intermediates:
-	rm -f ${DST_DIR}/*.o $(TEST_VERIFIABLE_OBJS)
-
+	$(NVCC) -o $@ $^ $(NVLDFLAGS)

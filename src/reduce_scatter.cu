@@ -105,5 +105,5 @@ struct testEngine reduceScatterEngine = {
   .getBuffSize = ReduceScatterGetBuffSize,
   .runTest = ReduceScatterRunTest
 };
+struct testEngine ncclTestEngine = reduceScatterEngine;
 
-#pragma weak ncclTestEngine=reduceScatterEngine

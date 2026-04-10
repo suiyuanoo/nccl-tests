@@ -93,5 +93,5 @@ struct testEngine allGatherEngine = {
   .getBuffSize = AllGatherGetBuffSize,
   .runTest = AllGatherRunTest
 };
+struct testEngine ncclTestEngine = allGatherEngine;
 
-#pragma weak ncclTestEngine=allGatherEngine

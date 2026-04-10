@@ -1,3 +1,4 @@
+#include <algorithm>
 /*************************************************************************
  * Copyright (c) 2016-2025, NVIDIA CORPORATION. All rights reserved.
  *
@@ -116,7 +117,7 @@ static bool sanitizeJson(char out[], int lim, const char *in) {
 static void jsonPushState(json_state_t state) {
   assert(state != JSON_NONE);
   if(state_cap <= (state_n+1)) {
-    state_cap = max((size_t)16, state_cap*2);
+    state_cap = std::max((size_t)16, state_cap*2);
     states = (json_state_t *)realloc(states, sizeof(json_state_t)*state_cap);
     assert(states);
   }

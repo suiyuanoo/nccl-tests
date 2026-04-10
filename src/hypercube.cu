@@ -118,5 +118,5 @@ struct testEngine hyperCubeEngine = {
   .getBuffSize = HyperCubeGetBuffSize,
   .runTest = HyperCubeRunTest
 };
+struct testEngine ncclTestEngine = hyperCubeEngine;
 
-#pragma weak ncclTestEngine=hyperCubeEngine

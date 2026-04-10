@@ -12,6 +12,13 @@
 #include <cuda_fp8.h>
 #endif
 
+#ifdef __clang__
+// 提供 __double2half 的替代实现（利用 __float2half）
+__device__ unsigned short __double2half(double x) {
+    return __float2half((float)x);
+}
+#endif
+
 #if NCCL_VERSION_CODE >= NCCL_VERSION(2,24,0) && defined(__CUDA_FP8_TYPES_EXIST__)
   #define HAVE_ncclFloat8 1
 #else

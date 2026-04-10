@@ -120,5 +120,5 @@ struct testEngine scatterEngine = {
   .getBuffSize = ScatterGetBuffSize,
   .runTest = ScatterRunTest
 };
+struct testEngine ncclTestEngine = scatterEngine;
 
-#pragma weak ncclTestEngine=scatterEngine

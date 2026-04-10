@@ -110,5 +110,5 @@ struct testEngine broadcastEngine = {
   .getBuffSize = BroadcastGetBuffSize,
   .runTest = BroadcastRunTest
 };
+struct testEngine ncclTestEngine = broadcastEngine;
 
-#pragma weak ncclTestEngine=broadcastEngine

@@ -571,5 +571,5 @@ struct testEngine allReduceEngine = {
   .getDevCommRequirements = AllReduceGetDevCommRequirements
 #endif
 };
+struct testEngine ncclTestEngine = allReduceEngine;
 
-#pragma weak ncclTestEngine=allReduceEngine

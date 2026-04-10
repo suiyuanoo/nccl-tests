@@ -387,5 +387,5 @@ struct testEngine alltoAllEngine = {
   .getDevCommRequirements = AlltoAllGetDevCommRequirements
 #endif
 };
+struct testEngine ncclTestEngine = alltoAllEngine;
 
-#pragma weak ncclTestEngine=alltoAllEngine
