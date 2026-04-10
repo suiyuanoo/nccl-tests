@@ -1,4 +1,23 @@
 #!/usr/bin/env python3
+"""
+Tianshu Platform Adaptation Script for nccl-tests
+
+This script applies necessary modifications to the original nccl-tests source
+code to make it compatible with the Tianshu platform toolchain.
+
+Specifically, it fixes issues that prevent successful compilation with clang++,
+including:
+- Removal of weak symbol pragmas not supported or problematic on this platform
+- Replacement of function pointer declarations for test engines
+- Injection of explicit engine bindings
+- Fixing std::max usage to comply with C++ standard requirements
+
+This script should be executed inside the src/ directory of nccl-tests.
+
+After running, rebuild the project:
+    cd .. && make clean && make -j
+"""
+
 import os
 import re
 
@@ -6,10 +25,10 @@ def fix_file(filename, engine_var):
     with open(filename, 'r') as f:
         lines = f.readlines()
 
-    # 1. 删除所有 #pragma weak 行
+    # 1. Remove all '#pragma weak ncclTestEngine=' lines
     lines = [l for l in lines if not re.match(r'^\s*#pragma\s+weak\s+ncclTestEngine=', l)]
 
-    # 2. 删除所有 extern "C" int (*ncclTestEngine) 行（可能跨行）
+    # 2. Remove all 'extern "C" int (*ncclTestEngine)' declarations (may span multiple lines)
     new_lines = []
     skip = False
     for l in lines:
@@ -24,10 +43,10 @@ def fix_file(filename, engine_var):
         new_lines.append(l)
     lines = new_lines
 
-    # 3. 删除所有已存在的 struct testEngine ncclTestEngine = 定义（如果有）
+    # 3. Remove existing 'struct testEngine ncclTestEngine =' definitions if present
     lines = [l for l in lines if not re.match(r'^\s*struct\s+testEngine\s+ncclTestEngine\s*=', l)]
 
-    # 4. 找到原始 engine 结构体定义结束位置并插入新定义
+    # 4. Locate the end of the original engine struct and insert new binding
     in_struct = False
     brace_count = 0
     insert_pos = -1
@@ -47,6 +66,7 @@ def fix_file(filename, engine_var):
             f.writelines(lines)
         return
 
+    # Insert explicit engine binding
     lines.insert(insert_pos, f'struct testEngine ncclTestEngine = {engine_var};\n')
     print(f"Fixed {filename}")
 
@@ -56,15 +76,23 @@ def fix_file(filename, engine_var):
 def fix_max(file):
     with open(file, 'r') as f:
         content = f.read()
+
+    # Ensure <algorithm> is included for std::max
     if '#include <algorithm>' not in content:
         content = '#include <algorithm>\n' + content
+
+    # Replace max(...) with std::max(...)
     content = re.sub(r'\bmax\(', 'std::max(', content)
+
+    # Clean up duplicate std:: prefixes (e.g., std::std::max)
     content = re.sub(r'(std::)+', 'std::', content)
+
     with open(file, 'w') as f:
         f.write(content)
+
     print(f"Fixed max in {file}")
 
-# 映射：文件名（不含.cu） -> engine 变量名
+# Mapping: filename (without .cu) -> corresponding engine variable name
 engine_map = {
     'all_reduce': 'allReduceEngine',
     'all_gather': 'allGatherEngine',
@@ -78,7 +106,7 @@ engine_map = {
     'gather': 'gatherEngine',
 }
 
-# 处理每个测试文件
+# Process each test file
 for f in os.listdir('.'):
     if f.endswith('.cu') and f not in ('common.cu', 'util.cu'):
         base = f[:-3]
@@ -87,7 +115,7 @@ for f in os.listdir('.'):
         else:
             print(f"Skipping {f}")
 
-# 修复 common.cu 和 util.cu 的 max
+# Fix std::max usage in shared files
 fix_max('common.cu')
 fix_max('util.cu')
 
