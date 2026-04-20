@@ -22,7 +22,24 @@ ifeq ($(MPI), 1)
 endif
 
 # 5. Linker Flags (Libraries & Paths)
-NVLDFLAGS += -L/usr/local/corex-4.4.0/lib64 -L/usr/lib/x86_64-linux-gnu
+# --- Auto detect CoreX path (no hardcode) ---
+COREX_HOME ?=
+
+ifeq ($(COREX_HOME),)
+COREX_HOME := $(shell echo $$COREX_HOME)
+endif
+
+ifeq ($(COREX_HOME),)
+COREX_HOME := $(shell dirname $(shell dirname $(shell which clang++ 2>/dev/null)))
+endif
+
+ifeq ($(COREX_HOME),)
+COREX_HOME := /usr/local/corex-4.4.0
+endif
+
+SYS_LIB_DIR ?= /usr/lib/x86_64-linux-gnu
+
+NVLDFLAGS += -L$(COREX_HOME)/lib64 -L$(SYS_LIB_DIR)
 LIBRARIES += nccl cudart pthread rt
 NVLDFLAGS += $(LIBRARIES:%=-l%)
 
